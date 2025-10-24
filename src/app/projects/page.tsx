@@ -1,44 +1,83 @@
+'use client';
+
 import { Suspense } from 'react';
-import { getProjects, getUserById } from '@/lib/placeholder-data';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import type { ProjectHub, UserProfile } from '@/lib/types';
+
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-async function ProjectGrid() {
-    const projects = await getProjects();
+function ProjectCard({ project }: { project: ProjectHub & { id: string } }) {
+    const firestore = useFirestore();
+    const userRef = useMemoFirebase(() => project.creatorId ? doc(firestore, 'users', project.creatorId) : null, [firestore, project.creatorId]);
+    const { data: user, isLoading } = useDoc<UserProfile>(userRef);
+
+    if (isLoading) {
+        return (
+             <Card className="flex flex-col animate-pulse">
+                <CardHeader>
+                    <div className="aspect-video relative overflow-hidden rounded-md mb-4 bg-secondary">
+                    </div>
+                    <div className="h-6 bg-secondary rounded w-3/4" />
+                    <div className="h-4 bg-secondary rounded w-1/2" />
+                </CardHeader>
+                <CardContent className="flex-grow">
+                    <div className="h-4 bg-secondary rounded w-full mb-2" />
+                    <div className="h-4 bg-secondary rounded w-5/6" />
+                </CardContent>
+                <CardFooter>
+                   <div className="h-10 bg-secondary rounded w-full" />
+                </CardFooter>
+            </Card>
+        );
+    }
+    
+    return (
+         <Card key={project.id} className="flex flex-col">
+            <CardHeader>
+                <div className="aspect-video relative overflow-hidden rounded-md mb-4">
+                    <Image
+                        src={`https://picsum.photos/seed/${project.id}/600/400`}
+                        alt={project.name}
+                        fill
+                        className="object-cover"
+                        data-ai-hint="abstract art"
+                    />
+                </div>
+                <CardTitle className="font-headline text-2xl">{project.name}</CardTitle>
+                <CardDescription>By {user?.displayName || '...'}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-grow">
+                <p className="text-muted-foreground text-sm">{project.description}</p>
+            </CardContent>
+            <CardFooter>
+                <Button asChild className="w-full">
+                    <Link href={`/projects/${project.id}`}>View Project <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                </Button>
+            </CardFooter>
+        </Card>
+    )
+}
+
+
+function ProjectGrid() {
+    const firestore = useFirestore();
+    const projectsQuery = useMemoFirebase(() => collection(firestore, 'project_hubs'), [firestore]);
+    const { data: projects, isLoading } = useCollection<ProjectHub>(projectsQuery);
+
+    if (isLoading) {
+        return <p>Loading projects...</p>
+    }
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {projects.map(async (project) => {
-                const user = await getUserById(project.userId);
-                return (
-                    <Card key={project.id} className="flex flex-col">
-                        <CardHeader>
-                            <div className="aspect-video relative overflow-hidden rounded-md mb-4">
-                                <Image
-                                    src={project.thumbnailUrl}
-                                    alt={project.title}
-                                    fill
-                                    className="object-cover"
-                                    data-ai-hint="abstract art"
-                                />
-                            </div>
-                            <CardTitle className="font-headline text-2xl">{project.title}</CardTitle>
-                            <CardDescription>By {user?.displayName}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-grow">
-                            <p className="text-muted-foreground text-sm">{project.summary}</p>
-                        </CardContent>
-                        <CardFooter>
-                            <Button asChild className="w-full">
-                                <Link href={`/projects/${project.id}`}>View Project <ArrowRight className="ml-2 h-4 w-4" /></Link>
-                            </Button>
-                        </CardFooter>
-                    </Card>
-                );
-            })}
+            {projects?.map((project) => (
+               <ProjectCard key={project.id} project={project} />
+            ))}
         </div>
     )
 }

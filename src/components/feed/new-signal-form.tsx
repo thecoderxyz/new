@@ -12,12 +12,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { ShieldAlert } from 'lucide-react';
 import { postSignalAction } from '@/app/actions';
+import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 const formSchema = z.object({
-  content: z.string().min(1, 'Signal cannot be empty-').max(280, 'Signal must be 280 characters or less.'),
+  content: z.string().min(1, 'Signal cannot be empty.').max(280, 'Signal must be 280 characters or less.'),
 });
 
 export default function NewSignalForm() {
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
@@ -29,8 +33,29 @@ export default function NewSignalForm() {
   });
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Not authenticated',
+        description: 'You must be logged in to post a signal.',
+      });
+      return;
+    }
+
     startTransition(async () => {
       const result = await postSignalAction(values);
+
+      const signalData = {
+        content: result.filteredText,
+        authorId: user.uid,
+        timestamp: new Date().toISOString(),
+        topicIds: [],
+        kudosCount: 0,
+      };
+
+      const signalsCol = collection(firestore, 'signal_posts');
+      addDocumentNonBlocking(signalsCol, signalData);
+
       if (result.toxicityDetected) {
         toast({
           title: 'Content Moderated',
@@ -42,8 +67,6 @@ export default function NewSignalForm() {
           ),
           variant: 'destructive',
         });
-        // You might want to show the user the filtered text or just clear the form
-        // For this example, we'll just clear it.
         form.reset();
       } else {
         toast({
@@ -55,13 +78,17 @@ export default function NewSignalForm() {
     });
   };
 
+  if (!user) {
+    return null; // Don't show the form if user is not logged in
+  }
+
   return (
     <Card>
       <CardContent className="p-4">
         <div className="flex items-start gap-4">
           <Avatar className="h-10 w-10 border">
-            <AvatarImage src="https://picsum.photos/seed/104/200/200" alt="Sam K." />
-            <AvatarFallback>SK</AvatarFallback>
+             <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} />
+            <AvatarFallback>{user.displayName?.charAt(0) || '?'}</AvatarFallback>
           </Avatar>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 space-y-4">

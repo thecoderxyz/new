@@ -1,5 +1,5 @@
+'use client';
 import { notFound } from 'next/navigation';
-import { getUserByUsername, getProjectsByUserId, getSignalsByUserId } from '@/lib/placeholder-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,14 +8,33 @@ import { Award, GitFork, Heart, Repeat, Rss, UserPlus } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import SkillTree from '@/components/profile/skill-tree';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, collection, query, where } from 'firebase/firestore';
+import type { UserProfile, ProjectHub, SignalPost } from '@/lib/types';
 
-export default async function ProfilePage({ params }: { params: { username: string } }) {
-  const user = await getUserByUsername(params.username);
+
+export default function ProfilePage({ params }: { params: { username: string } }) {
+  const firestore = useFirestore();
+
+  // We are using the user ID as the username for simplicity in this example.
+  const userRef = useMemoFirebase(() => doc(firestore, 'users', params.username), [firestore, params.username]);
+  const { data: user, isLoading: isUserLoading } = useDoc<UserProfile>(userRef);
+
+  const projectsQuery = useMemoFirebase(() => query(collection(firestore, 'project_hubs'), where('creatorId', '==', params.username)), [firestore, params.username]);
+  const { data: projects, isLoading: areProjectsLoading } = useCollection<ProjectHub>(projectsQuery);
+
+  const signalsQuery = useMemoFirebase(() => query(collection(firestore, 'signal_posts'), where('authorId', '==', params.username)), [firestore, params.username]);
+  const { data: signals, isLoading: areSignalsLoading } = useCollection<SignalPost>(signalsQuery);
+
+
+  if (isUserLoading) {
+    return <div>Loading profile...</div>;
+  }
+
   if (!user) {
     notFound();
   }
-  const projects = await getProjectsByUserId(user.id);
-  const signals = await getSignalsByUserId(user.id);
+  
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -64,16 +83,17 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
         <TabsContent value="projects">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map(p => (
+            {areProjectsLoading && <p>Loading projects...</p>}
+            {projects?.map(p => (
               <Card key={p.id} className="flex flex-col">
                 <CardHeader>
                     <div className="aspect-video relative overflow-hidden rounded-md mb-4">
-                        <Image src={p.thumbnailUrl} alt={p.title} fill className="object-cover" />
+                        <Image src={`https://picsum.photos/seed/${p.id}/600/400`} alt={p.name} fill className="object-cover" />
                     </div>
-                    <CardTitle className="font-headline text-xl">{p.title}</CardTitle>
+                    <CardTitle className="font-headline text-xl">{p.name}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex-grow">
-                    <p className="text-muted-foreground text-sm line-clamp-2">{p.summary}</p>
+                    <p className="text-muted-foreground text-sm line-clamp-2">{p.description}</p>
                 </CardContent>
                 <CardFooter>
                     <Button asChild variant="outline" className="w-full">
@@ -87,13 +107,14 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
         <TabsContent value="signals">
           <div className="space-y-4 max-w-3xl mx-auto">
-            {signals.map(signal => (
+             {areSignalsLoading && <p>Loading signals...</p>}
+            {signals?.map(signal => (
               <Card key={signal.id}>
                 <CardContent className="p-6">
                     <p className="mt-2 text-foreground/90">{signal.content}</p>
                     <div className="mt-4 flex items-center gap-6 text-muted-foreground">
-                        <span className="flex items-center gap-2 text-sm"><Heart className="h-4 w-4" /> {signal.applause}</span>
-                        <span className="flex items-center gap-2 text-sm"><Repeat className="h-4 w-4" /> {signal.amplifies}</span>
+                        <span className="flex items-center gap-2 text-sm"><Heart className="h-4 w-4" /> {signal.kudosCount || 0}</span>
+                        <span className="flex items-center gap-2 text-sm"><Repeat className="h-4 w-4" /> 0</span>
                         <span className="text-xs">{new Date(signal.timestamp).toLocaleDateString()}</span>
                     </div>
                 </CardContent>

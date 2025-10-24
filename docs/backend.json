@@ -8,7 +8,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user profile."
+          "description": "Unique identifier for the user profile, matching Firebase Auth UID."
         },
         "username": {
           "type": "string",
@@ -207,6 +207,10 @@
           "description": "The timestamp of when the post was created.",
           "format": "date-time"
         },
+        "kudosCount": {
+          "type": "number",
+          "description": "Number of kudos received for this post."
+        },
         "topicIds": {
           "type": "array",
           "description": "References to topics this post belongs to. (Relationship: Topic N:N SignalPost)",
@@ -388,208 +392,32 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "anonymous",
+      "google.com"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profiles. Path-based ownership enforced by security rules.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
+    "collections": {
+      "users": {
+        "$ref": "#/entities/UserProfile",
+        "description": "Stores user profiles."
       },
-      {
-        "path": "/project_hubs/{projectHubId}",
-        "definition": {
-          "entityName": "ProjectHub",
-          "schema": {
-            "$ref": "#/backend/entities/ProjectHub"
-          },
-          "description": "Stores project hubs. `creatorId` is used for access control. `privacySetting` controls the visibility. ",
-          "params": [
-            {
-              "name": "projectHubId",
-              "description": "The unique identifier of the project hub."
-            }
-          ]
-        }
+      "project_hubs": {
+        "$ref": "#/entities/ProjectHub",
+        "description": "Stores project hubs."
       },
-      {
-        "path": "/project_hubs/{projectHubId}/milestones/{milestoneId}",
-        "definition": {
-          "entityName": "Milestone",
-          "schema": {
-            "$ref": "#/backend/entities/Milestone"
-          },
-          "description": "Stores milestones for a project hub. Includes denormalized `creatorId` and `privacySetting` from the parent ProjectHub for authorization independence.",
-          "params": [
-            {
-              "name": "projectHubId",
-              "description": "The unique identifier of the project hub."
-            },
-            {
-              "name": "milestoneId",
-              "description": "The unique identifier of the milestone."
-            }
-          ]
-        }
+      "signal_posts": {
+        "$ref": "#/entities/SignalPost",
+        "description": "Stores signal posts."
       },
-      {
-        "path": "/skill_trees/{skillTreeId}",
-        "definition": {
-          "entityName": "SkillTree",
-          "schema": {
-            "$ref": "#/backend/entities/SkillTree"
-          },
-          "description": "Stores skill trees.",
-          "params": [
-            {
-              "name": "skillTreeId",
-              "description": "The unique identifier of the skill tree."
-            }
-          ]
-        }
+      "kudos_transactions": {
+        "$ref": "#/entities/KudosTransaction",
+        "description": "Stores kudos transactions."
       },
-      {
-        "path": "/skill_trees/{skillTreeId}/skill_nodes/{skillNodeId}",
-        "definition": {
-          "entityName": "SkillNode",
-          "schema": {
-            "$ref": "#/backend/entities/SkillNode"
-          },
-          "description": "Stores skill nodes for a skill tree.  Includes denormalized data from the parent SkillTree for authorization independence.",
-          "params": [
-            {
-              "name": "skillTreeId",
-              "description": "The unique identifier of the skill tree."
-            },
-            {
-              "name": "skillNodeId",
-              "description": "The unique identifier of the skill node."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/signal_posts/{signalPostId}",
-        "definition": {
-          "entityName": "SignalPost",
-          "schema": {
-            "$ref": "#/backend/entities/SignalPost"
-          },
-          "description": "Stores signal posts.",
-          "params": [
-            {
-              "name": "signalPostId",
-              "description": "The unique identifier of the signal post."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/kudos_transactions/{kudosTransactionId}",
-        "definition": {
-          "entityName": "KudosTransaction",
-          "schema": {
-            "$ref": "#/backend/entities/KudosTransaction"
-          },
-          "description": "Stores kudos transactions.",
-          "params": [
-            {
-              "name": "kudosTransactionId",
-              "description": "The unique identifier of the kudos transaction."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/workshops/{workshopId}",
-        "definition": {
-          "entityName": "Workshop",
-          "schema": {
-            "$ref": "#/backend/entities/Workshop"
-          },
-          "description": "Stores workshop information.",
-          "params": [
-            {
-              "name": "workshopId",
-              "description": "The unique identifier of the workshop."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/workshops/{workshopId}/resource_libraries/{resourceLibraryId}",
-        "definition": {
-          "entityName": "ResourceLibrary",
-          "schema": {
-            "$ref": "#/backend/entities/ResourceLibrary"
-          },
-          "description": "Stores resource libraries for a workshop.  Includes denormalized data from the parent Workshop for authorization independence.",
-          "params": [
-            {
-              "name": "workshopId",
-              "description": "The unique identifier of the workshop."
-            },
-            {
-              "name": "resourceLibraryId",
-              "description": "The unique identifier of the resource library."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/workshops/{workshopId}/resource_libraries/{resourceLibraryId}/resources/{resourceId}",
-        "definition": {
-          "entityName": "Resource",
-          "schema": {
-            "$ref": "#/backend/entities/Resource"
-          },
-          "description": "Stores resources for a resource library. Includes denormalized data from the parent Workshop and ResourceLibrary for authorization independence.",
-          "params": [
-            {
-              "name": "workshopId",
-              "description": "The unique identifier of the workshop."
-            },
-            {
-              "name": "resourceLibraryId",
-              "description": "The unique identifier of the resource library."
-            },
-            {
-              "name": "resourceId",
-              "description": "The unique identifier of the resource."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/skill_tree",
-        "definition": {
-          "entityName": "SkillTree",
-          "schema": {
-            "$ref": "#/backend/entities/SkillTree"
-          },
-          "description": "Stores a user's skill tree. Path-based ownership enforced by security rules.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
+      "workshops": {
+        "$ref": "#/entities/Workshop",
+        "description": "Stores workshop information."
       }
-    ],
-    "reasoning": "The Firestore data structure is designed to support the EchoCore application's features, including user profiles, project hubs, skill trees, signal feeds, workshops, and kudos transactions, while prioritizing security and scalability. The design emphasizes authorization independence through denormalization and structural segregation to ensure clear and maintainable security rules.\n\n**Authorization Independence and QAPs:**\n\n*   **User Profiles:** User profiles are stored under `/users/{userId}`.  This structure provides simple path-based ownership for user data, facilitating easy security rule creation.\n*   **Project Hubs:** Project Hubs are stored under `/project_hubs/{projectHubId}`. To ensure proper access control for `list` operations (QAPs), the `creatorId` is used to control which users can create project hubs.  Privacy settings control access to project hub data.\n*   **Milestones:** Milestones are stored under `/project_hubs/{projectHubId}/milestones/{milestoneId}`. Because the milestones are owned by the project, authorization independence dictates that we denormalize data from the `project_hubs` collection into each `milestone` document to avoid rules `get()` calls. Specifically the `creatorId` and `privacySetting` fields from the `project_hubs` document are copied into the `milestone` document, enabling rules to enforce access based on these values without needing to read the parent document. This ensures efficient list operations and atomic writes.\n*   **Skill Trees and Nodes:** Skill trees are stored under `/skill_trees/{skillTreeId}` and skill nodes are stored under `/skill_trees/{skillTreeId}/skill_nodes/{skillNodeId}`.  These structures benefit from the same denormalization strategy applied to Project Hubs and Milestones.  Authorization independence is achieved by copying relevant access control data from skill trees into skill nodes, enabling secure list operations within skill trees based on tree attributes, without needing to read the parent document.\n*   **Signal Posts and Topics:** Signal posts are stored in `/signal_posts/{signalPostId}`.  This allows any authenticated user to create signal posts. \n*   **Kudos Transactions:** Kudos transactions are stored in `/kudos_transactions/{kudosTransactionId}`.  This allows for straightforward tracking of transactions between users and associating them with specific signal posts.\n*   **Workshops, Resource Libraries, and Resources:**  Workshops are stored in `/workshops/{workshopId}`, ResourceLibraries under `/workshops/{workshopId}/resource_libraries/{resourceLibraryId}` and resources are stored under `/workshops/{workshopId}/resource_libraries/{resourceLibraryId}/resources/{resourceId}`. This nested structure allows easy querying of resources associated with workshops. All resources need to inherit access rules from the `workshop`. So, `creatorId` and access rules MUST be copied to both `resource_libraries` and `resources`.\n\n**Structural Segregation:**\n\n*   The structure avoids mixing data with different access needs in the same collection. For example, user-specific data (profiles, skill trees) is stored under `/users/{userId}`, while more public data (signal posts, workshops) is stored in top-level collections like `/signal_posts` and `/workshops`.\n\n**Access Modeling:**\n\n*   Path-based ownership is used for user profiles and their associated skill trees, adhering to the pattern `/users/{userId}/...`.\n*   Membership maps can be added to the `project_hubs` collection to manage collaborative access, if more granular control than `creatorId` is needed. These maps would contain user IDs and their roles (e.g., `members: {uid1: "
+    }
   }
 }

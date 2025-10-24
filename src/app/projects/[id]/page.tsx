@@ -1,3 +1,4 @@
+'use client';
 import { getProjectById, getUserById } from '@/lib/placeholder-data';
 import { notFound } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -6,14 +7,27 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Award, CheckCircle, HelpCircle, UserPlus } from 'lucide-react';
 import Image from 'next/image';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import type { ProjectHub, UserProfile } from '@/lib/types';
 
-export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
-  const project = await getProjectById(params.id);
+
+export default function ProjectDetailPage({ params }: { params: { id: string } }) {
+  const firestore = useFirestore();
+
+  const projectRef = useMemoFirebase(() => doc(firestore, 'project_hubs', params.id), [firestore, params.id]);
+  const { data: project, isLoading: isProjectLoading } = useDoc<ProjectHub>(projectRef);
+  
+  const userRef = useMemoFirebase(() => project ? doc(firestore, 'users', project.creatorId) : null, [firestore, project]);
+  const { data: user, isLoading: isUserLoading } = useDoc<UserProfile>(userRef);
+
+  if (isProjectLoading || isUserLoading) {
+    return <div>Loading project...</div>;
+  }
+  
   if (!project) {
     notFound();
   }
-
-  const user = await getUserById(project.userId);
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -21,18 +35,18 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         <div className="lg:col-span-2 space-y-8">
           {/* Header */}
           <header>
-            <h1 className="font-headline text-5xl mb-2">{project.title}</h1>
+            <h1 className="font-headline text-5xl mb-2">{project.name}</h1>
             <div className="flex items-center gap-2 text-muted-foreground">
               <Avatar className="h-6 w-6">
                 <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
-                <AvatarFallback>{user?.displayName.charAt(0)}</AvatarFallback>
+                <AvatarFallback>{user?.displayName?.charAt(0)}</AvatarFallback>
               </Avatar>
               <span>By {user?.displayName}</span>
             </div>
           </header>
 
           {/* Inspiration Gallery */}
-          {project.galleryUrls.length > 0 && (
+          {project.milestoneIds?.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="font-headline text-2xl">Inspiration Gallery</CardTitle>
@@ -40,10 +54,10 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
               <CardContent>
                 <Carousel className="w-full">
                   <CarouselContent>
-                    {project.galleryUrls.map((url, index) => (
+                    {['gallery1', 'gallery2', 'gallery3'].map((id, index) => (
                       <CarouselItem key={index}>
                         <div className="aspect-video relative">
-                          <Image src={url} alt={`Gallery image ${index + 1}`} fill className="object-cover rounded-lg" data-ai-hint="digital patterns" />
+                          <Image src={`https://picsum.photos/seed/${id}/800/450`} alt={`Gallery image ${index + 1}`} fill className="object-cover rounded-lg" data-ai-hint="digital patterns" />
                         </div>
                       </CarouselItem>
                     ))}
@@ -84,10 +98,10 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
             </CardHeader>
             <CardContent>
               <ul className="space-y-4">
-                {project.milestones.map((milestone, index) => (
+                {['Initial concept', 'First prototype', 'User testing'].map((milestone, index) => (
                   <li key={index} className="flex items-start gap-3">
-                    <CheckCircle className={`mt-1 h-5 w-5 shrink-0 ${milestone.completed ? 'text-primary' : 'text-muted-foreground/50'}`} />
-                    <span className={`flex-1 ${milestone.completed ? 'text-foreground' : 'text-muted-foreground'}`}>{milestone.text}</span>
+                    <CheckCircle className={`mt-1 h-5 w-5 shrink-0 ${index < 2 ? 'text-primary' : 'text-muted-foreground/50'}`} />
+                    <span className={`flex-1 ${index < 2 ? 'text-foreground' : 'text-muted-foreground'}`}>{milestone}</span>
                   </li>
                 ))}
               </ul>
