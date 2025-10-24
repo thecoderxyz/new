@@ -1,11 +1,32 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { useUser, useFirestore, updateDocumentNonBlocking } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { useDoc, useMemoFirebase } from "@/firebase";
+import type { UserProfile } from "@/lib/types";
 
 export default function SettingsPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const userRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
+  const { data: userProfile, isLoading } = useDoc<UserProfile>(userRef);
+
+  const handlePrivacyChange = (value: 'public' | 'followers-only' | 'private') => {
+    if (userRef) {
+      updateDocumentNonBlocking(userRef, { privacySetting: value });
+    }
+  };
+
+  if (isLoading) {
+    return <div>Loading settings...</div>
+  }
+
   return (
     <div className="container mx-auto py-8 px-4 max-w-3xl">
       <header className="mb-8">
@@ -29,7 +50,7 @@ export default function SettingsPage() {
                   Choose who can see your full profile, including your skill tree and kudos.
                 </span>
               </Label>
-              <Select defaultValue="public">
+              <Select value={userProfile?.privacySetting || 'public'} onValueChange={handlePrivacyChange}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Select visibility" />
                 </SelectTrigger>

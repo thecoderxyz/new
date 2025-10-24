@@ -6,6 +6,7 @@ export type UserProfile = {
     bio: string;
     skillTreeId: string;
     projectHubIds: string[];
+    privacySetting?: 'public' | 'followers-only' | 'private';
 };
   
 export type SignalPost = {
@@ -34,3 +35,11 @@ export type Milestone = {
     dueDate: string;
     status: 'in-progress' | 'completed' | 'blocked';
 };
+
+export type Workshop = {
+    id: string;
+    title: string;
+    description: string;
+    type: 'Live Challenge' | 'Resource Library' | 'Q&A Forum';
+    icon: string;
+}

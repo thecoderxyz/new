@@ -130,12 +130,14 @@ export default function ProfilePage({ params }: { params: { username: string } }
               <CardDescription>Support from the community for great work and helpfulness.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {['Liam Chen', 'Chloé Moreau'].map(name => (
-                    <div key={name} className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
-                        <Award className="h-6 w-6 text-accent" />
-                        <p><span className="font-semibold">{name}</span> sent you kudos for your help on the animation forum!</p>
-                    </div>
-                ))}
+                <div className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
+                    <Award className="h-6 w-6 text-accent" />
+                    <p><span className="font-semibold">Liam Chen</span> sent you kudos for your help on the animation forum!</p>
+                </div>
+                 <div className="flex items-center gap-4 p-3 bg-secondary rounded-lg">
+                    <Award className="h-6 w-6 text-accent" />
+                    <p><span className="font-semibold">Chloé Moreau</span> sent you kudos for your new generative art piece!</p>
+                </div>
             </CardContent>
           </Card>
         </TabsContent>

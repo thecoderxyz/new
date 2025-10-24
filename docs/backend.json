@@ -37,6 +37,11 @@
           "items": {
             "type": "string"
           }
+        },
+        "privacySetting": {
+          "type": "string",
+          "description": "Privacy setting for the user's profile (public, followers-only, private).",
+          "enum": ["public", "followers-only", "private"]
         }
       },
       "required": [
@@ -284,18 +289,19 @@
           "type": "string",
           "description": "A description of the workshop."
         },
-        "resourceLibraryIds": {
-          "type": "array",
-          "description": "References to ResourceLibraries associated with the workshop. (Relationship: Workshop 1:N ResourceLibrary)",
-          "items": {
-            "type": "string"
-          }
+        "type": {
+          "type": "string",
+          "enum": ["Live Challenge", "Resource Library", "Q&A Forum"]
+        },
+        "icon": {
+          "type": "string"
         }
       },
       "required": [
         "id",
         "title",
-        "description"
+        "description",
+        "type"
       ]
     },
     "ResourceLibrary": {
