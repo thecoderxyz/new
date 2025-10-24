@@ -10,6 +10,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
+  signInAnonymously,
 } from 'firebase/auth';
 import { useAuth } from '@/firebase';
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,24 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Google Sign-In Failed',
+        description: error.message,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAnonymousSignIn = async () => {
+    setIsLoading(true);
+    try {
+      await signInAnonymously(auth);
+      toast({ title: 'Signed in anonymously.' });
+      router.push('/');
+    } catch (error: any) {
+      console.error('Anonymous Sign-In Error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Anonymous Sign-In Failed',
         description: error.message,
       });
     } finally {
@@ -159,6 +178,15 @@ export default function LoginPage() {
                 type="button"
               >
                 {isLoading ? '...' : 'Login with Google'}
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={handleAnonymousSignIn}
+                disabled={isLoading}
+                type="button"
+              >
+                {isLoading ? '...' : 'Continue as Guest'}
               </Button>
             </form>
           </Form>
